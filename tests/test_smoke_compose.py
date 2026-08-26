@@ -14,21 +14,43 @@
 # [PÉDAGOGIE]           guident la lecture sans changer l'exécution.
 # [PÉDAGOGIE] ============================================================================
 
-"""Squelette du smoke test M28, a completer pendant la demi-journee."""
+"""Smoke test M28 : la stack compose repond-elle reellement ?"""
 
 # [PÉDAGOGIE] DÉPENDANCE — __future__ : apporte une dépendance explicitement visible au lecteur.
 from __future__ import annotations
 
-import pytest
+import json
+import os
+from pathlib import Path
+
+import requests
+
+BASE_URL = "http://localhost:8000"
 
 
 # [PÉDAGOGIE] BLOC `test_api_health_and_auth_contract` — ce test transforme un comportement
 # [PÉDAGOGIE] attendu en contrat de non-régression.
 # [PÉDAGOGIE] CONTRAT — entrées : aucun argument explicite ; preuve : la dernière assertion est
 # [PÉDAGOGIE] l'oracle : son échec doit pointer la garantie cassée.
-@pytest.mark.skip(reason="A completer en M28 apres docker compose up")
 def test_api_health_and_auth_contract() -> None:
-    """Prouver /health=200, prediction sans cle=401 et prediction valide=200."""
-    # [PÉDAGOGIE] FAIL FAST — refuser ici empêche un état invalide de contaminer les étapes
-    # [PÉDAGOGIE] suivantes.
-    raise NotImplementedError
+    """Prouver /health=200, /ready=200, prediction sans cle=401, prediction valide=200."""
+    health = requests.get(f"{BASE_URL}/health", timeout=5)
+    assert health.status_code == 200
+
+    ready = requests.get(f"{BASE_URL}/ready", timeout=5)
+    assert ready.status_code == 200
+
+    payload = json.loads(Path("payload.json").read_text(encoding="utf-8"))
+
+    without_key = requests.post(f"{BASE_URL}/predict-tabular", json=payload, timeout=5)
+    assert without_key.status_code == 401
+
+    api_key = os.environ.get("INDUSENSE_API_KEY", "dev-key")
+    with_key = requests.post(
+        f"{BASE_URL}/predict-tabular",
+        json=payload,
+        headers={"X-API-Key": api_key},
+        timeout=5,
+    )
+    assert with_key.status_code == 200
+    assert "proba_panne" in with_key.json()
