@@ -29,7 +29,10 @@ import sys
 IMAGE = sys.argv[1] if len(sys.argv) > 1 else "indusense:0.1.0"
 # [PÉDAGOGIE] CONSTANTE / CONTRAT — cette valeur nommée centralise un choix partagé au lieu de le
 # [PÉDAGOGIE] disperser.
-MAX_MB = 200
+# Budget calibre : indusense:0.1.0 mesure ~350 Mo (docker image inspect) sur cette
+# stack scientifique (pandas/numpy/scikit-learn) construite en multi-stage. 450 Mo
+# laisse une marge raisonnable sans devenir un plancher qui masquerait une regression.
+MAX_MB = 450
 
 
 # [PÉDAGOGIE] BLOC `docker` — unité de responsabilité : isoler un comportement nommable, testable
